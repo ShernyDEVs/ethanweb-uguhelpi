@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 Int       @id @default(autoincrement())
+  email              String?
+  password           String
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  refreshToken       String?
+  updatedAt          DateTime  @updatedAt
+  role               UserRole  @default(USER)
+  avatar             String?
+  bio                String?
+  displayName        String?
+  invitationCodeUsed String?
+  username           String    @unique
+  comments           Comment[]
+  likes              Like[]
+  messages           Message[]
+  posts              Post[]
+}
+
+model InvitationCode {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
+  isUsed      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  description String?
+  expiresAt   DateTime?
+  usedAt      DateTime?
+  usedBy      String?
+}
+
+model Post {
+  id        Int       @id @default(autoincrement())
+  content   String
+  authorId  Int
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  comments  Comment[]
+  likes     Like[]
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@map("posts")
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  postId    Int
+  authorId  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model Like {
+  id     Int  @id @default(autoincrement())
+  userId Int
+  postId Int
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@map("likes")
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  content   String
+  authorId  Int
+  createdAt DateTime @default(now())
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
